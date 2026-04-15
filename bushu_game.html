@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌸 部首神経衰弱 — 漢字の部首を覚えよう！</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Noto Sans JP', sans-serif; background: #FFF0F5; min-height: 100vh; overflow-x: hidden; }
+.screen { display: none !important; }
+.screen.active { display: block !important; }
+
+#title-screen {
+  min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; background: linear-gradient(160deg, #FF6B9D 0%, #C44FD4 45%, #764BA2 100%);
+  color: white; text-align: center; padding: 30px 20px;
+}
+.title-emoji { font-size: 3.5rem; margin-bottom: 10px; }
+#title-screen h1 { font-size: clamp(1.8rem, 5vw, 3rem); font-weight: 900; text-shadow: 2px 3px 10px rgba(0,0,0,0.25); margin-bottom: 8px; }
+.subtitle { font-size: 1rem; opacity: 0.9; margin-bottom: 40px; }
+.level-cards { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; max-width: 680px; }
+.level-card {
+  background: rgba(255,255,255,0.18); border: 2px solid rgba(255,255,255,0.45);
+  border-radius: 22px; padding: 22px 28px; cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.34,1.56,0.64,1); min-width: 148px;
+}
+.level-card:hover { background: rgba(255,255,255,0.32); transform: translateY(-4px) scale(1.04); box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+.lv-emoji { font-size: 2.2rem; margin-bottom: 8px; }
+.lv-name { font-size: 1.25rem; font-weight: 900; }
+.lv-desc { font-size: 0.78rem; opacity: 0.85; margin-top: 6px; line-height: 1.5; }
+.how-to { margin-top: 35px; background: rgba(255,255,255,0.14); border-radius: 18px; padding: 18px 28px; font-size: 0.88rem; line-height: 1.9; max-width: 480px; text-align: left; }
+.how-to strong { font-weight: 900; }
+
+#game-screen { min-height: 100vh; display: flex; flex-direction: column; }
+.game-header { background: linear-gradient(90deg, #FF6B9D, #9B59B6); color: white; padding: 12px 18px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.btn-back { background: rgba(255,255,255,0.22); border: 1.5px solid rgba(255,255,255,0.4); color: white; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-family: 'Noto Sans JP', sans-serif; font-size: 0.88rem; font-weight: 700; white-space: nowrap; }
+.btn-back:hover { background: rgba(255,255,255,0.38); }
+.stats { display: flex; gap: 10px; flex: 1; justify-content: center; flex-wrap: wrap; }
+.stat { text-align: center; background: rgba(255,255,255,0.18); padding: 5px 14px; border-radius: 12px; min-width: 72px; }
+.stat-label { font-size: 0.62rem; opacity: 0.8; }
+.stat-value { font-size: 1.3rem; font-weight: 900; }
+.game-body { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 18px; overflow-y: auto; }
+.card-grid { display: grid; gap: 10px; }
+
+.card { cursor: pointer; perspective: 900px; position: relative; }
+.card-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.42s cubic-bezier(0.4,0,0.2,1); border-radius: 12px; }
+.card.flipped .card-inner, .card.matched .card-inner { transform: rotateY(180deg); }
+.card-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px; box-shadow: 0 3px 12px rgba(0,0,0,0.14); }
+.card-back-face { background: linear-gradient(145deg, #6C3483, #1A5276); overflow: hidden; }
+.card-back-face::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(45deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 2px, transparent 2px, transparent 12px); }
+.card-back-face::after { content: "部"; font-size: 2.4rem; font-weight: 900; color: rgba(255,255,255,0.15); position: relative; }
+.card-front-face { transform: rotateY(180deg); }
+
+.card.type-radical .card-front-face { background: linear-gradient(145deg, #FFFDE7, #FFF3CD); border: 3px solid #F39C12; }
+.radical-char { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 900; color: #C05000; line-height: 1.1; }
+.radical-name { font-size: clamp(0.55rem, 1.2vw, 0.7rem); font-weight: 700; color: #7D3C00; margin-top: 4px; text-align: center; }
+.radical-meaning { font-size: clamp(0.5rem, 1vw, 0.62rem); color: #9A5000; text-align: center; margin-top: 2px; }
+
+.card.type-kanji.level-1 .card-front-face { background: linear-gradient(145deg, #FFF5F7, #FFE4EC); border: 3px solid #FF6B9D; }
+.card.type-kanji.level-2 .card-front-face { background: linear-gradient(145deg, #F0F8FF, #DDEEFF); border: 3px solid #5BA4CF; }
+.card.type-kanji.level-3 .card-front-face { background: linear-gradient(145deg, #F8F0FF, #EEE0FF); border: 3px solid #9B59B6; }
+.kanji-char { font-size: clamp(2rem, 4.5vw, 3rem); font-weight: 900; color: #2C3E50; line-height: 1.1; }
+.kanji-reading { font-size: clamp(0.52rem, 1.1vw, 0.65rem); color: #555; margin-top: 5px; text-align: center; }
+
+.card.matched .card-front-face { background: linear-gradient(145deg, #EAFFEA, #C3F0C3) !important; border-color: #27AE60 !important; }
+.card.matched .radical-char, .card.matched .kanji-char { color: #1E8449 !important; }
+.card:not(.flipped):not(.matched):hover .card-inner { transform: rotateY(8deg) translateY(-2px); }
+
+#match-popup { position: fixed; top: 45%; left: 50%; transform: translate(-50%, -50%) scale(0); background: white; border-radius: 20px; padding: 18px 26px; text-align: center; box-shadow: 0 15px 50px rgba(0,0,0,0.25); z-index: 300; pointer-events: none; transition: transform 0.28s cubic-bezier(0.175,0.885,0.32,1.275); min-width: 220px; border: 3px solid #27AE60; }
+#match-popup.show { transform: translate(-50%, -50%) scale(1); }
+.popup-emoji { font-size: 1.8rem; }
+.popup-title { font-size: 1.1rem; font-weight: 900; color: #27AE60; margin: 6px 0 4px; }
+.popup-info { font-size: 0.82rem; color: #444; line-height: 1.5; }
+
+#win-screen { position: fixed; inset: 0; background: linear-gradient(160deg, #FF6B9D 0%, #9B59B6 50%, #3498DB 100%); color: white; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 400; padding: 20px; }
+#win-screen.show { display: flex; }
+.win-emoji { font-size: 4rem; margin-bottom: 10px; }
+#win-screen h2 { font-size: clamp(2rem, 6vw, 3.5rem); font-weight: 900; text-shadow: 2px 4px 10px rgba(0,0,0,0.2); }
+.win-sub { font-size: 1.1rem; opacity: 0.9; margin: 8px 0 25px; }
+.win-stats { display: flex; gap: 25px; background: rgba(255,255,255,0.2); border-radius: 20px; padding: 20px 35px; margin-bottom: 30px; }
+.win-stat { text-align: center; }
+.win-stat-label { font-size: 0.78rem; opacity: 0.8; }
+.win-stat-value { font-size: 2.2rem; font-weight: 900; }
+.win-buttons { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.btn-win { padding: 14px 32px; border-radius: 30px; font-size: 1.05rem; font-weight: 900; font-family: 'Noto Sans JP', sans-serif; cursor: pointer; transition: transform 0.18s; border: none; }
+.btn-win:hover { transform: scale(1.06); }
+.btn-win.primary { background: white; color: #9B59B6; }
+.btn-win.secondary { background: rgba(255,255,255,0.25); color: white; border: 2px solid rgba(255,255,255,0.5); }
+
+.confetti-container { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 399; }
+.confetti-piece { position: absolute; border-radius: 2px; animation: confetti-fall linear forwards; }
+@keyframes confetti-fall { 0% { top: -5%; opacity: 1; } 100% { top: 108%; opacity: 0.3; } }
+</style>
+</head>
+<body>
+
+<div id="title-screen" class="screen active">
+  <div class="title-emoji">🌸</div>
+  <h1>部首神経衰弱</h1>
+  <p class="subtitle">カードをめくって部首をマッチさせよう！</p>
+  <div class="level-cards">
+    <div class="level-card" onclick="startGame(1)">
+      <div class="lv-emoji">🌸</div><div class="lv-name">初 級</div><div class="lv-desc">低学年の部首<br>8ペア・16まい</div>
+    </div>
+    <div class="level-card" onclick="startGame(2)">
+      <div class="lv-emoji">🍀</div><div class="lv-name">中 級</div><div class="lv-desc">中学年の部首<br>8ペア・16まい</div>
+    </div>
+    <div class="level-card" onclick="startGame(3)">
+      <div class="lv-emoji">⭐</div><div class="lv-name">上 級</div><div class="lv-desc">高学年の部首<br>8ペア・16まい</div>
+    </div>
+    <div class="level-card" onclick="startGame(0)">
+      <div class="lv-emoji">🏆</div><div class="lv-name">全 部</div><div class="lv-desc">全部の部首<br>24ペア・48まい</div>
+    </div>
+  </div>
+  <div class="how-to">
+    <strong>🎮 あそびかた</strong><br>
+    ① カードを1まいめくる（黄色い部首カード or 色のついた漢字カード）<br>
+    ② もう1まいめくる<br>
+    ③ 部首カードとその部首をもつ漢字カードがそろったら🎉マッチ！<br>
+    ④ 全部マッチしたらクリア！
+  </div>
+</div>
+
+<div id="game-screen" class="screen">
+  <div class="game-header">
+    <button class="btn-back" onclick="goBack()">← もどる</button>
+    <div class="stats">
+      <div class="stat"><div class="stat-label">のこり</div><div class="stat-value" id="pairs-remaining">0</div></div>
+      <div class="stat"><div class="stat-label">てびき</div><div class="stat-value" id="moves-count">0</div></div>
+      <div class="stat"><div class="stat-label">じかん</div><div class="stat-value" id="timer">0:00</div></div>
+    </div>
+  </div>
+  <div class="game-body">
+    <div class="card-grid" id="card-grid"></div>
+  </div>
+</div>
+
+<div id="win-screen">
+  <div class="win-emoji">🎉</div>
+  <h2>やったー！</h2>
+  <p class="win-sub">全部マッチできたよ！すごい！</p>
+  <div class="win-stats">
+    <div class="win-stat"><div class="win-stat-label">てびき数</div><div class="win-stat-value" id="win-moves">0</div></div>
+    <div class="win-stat"><div class="win-stat-label">じかん</div><div class="win-stat-value" id="win-time">0:00</div></div>
+    <div class="win-stat"><div class="win-stat-label">せいかい率</div><div class="win-stat-value" id="win-accuracy">0%</div></div>
+  </div>
+  <div class="win-buttons">
+    <button class="btn-win primary" onclick="restartGame()">もういちど</button>
+    <button class="btn-win secondary" onclick="showTitle()">レベル選択</button>
+  </div>
+</div>
+
+<div id="match-popup">
+  <div class="popup-emoji">✨</div>
+  <div class="popup-title">マッチ！</div>
+  <div class="popup-info" id="popup-info"></div>
+</div>
+<div class="confetti-container" id="confetti-container"></div>
+
+<script>
+const RADICALS = [
+  { id:1,  radical:"氵", name:"さんずい",      meaning:"水・川",    examples:["海","泳","池","洗","温","湖"], readings:["うみ","およぐ","いけ","あらう","あたたかい","みずうみ"], level:1 },
+  { id:2,  radical:"木", name:"きへん",        meaning:"木・植物",  examples:["林","机","橋","板","松","根"], readings:["はやし","つくえ","はし","いた","まつ","ね"], level:1 },
+  { id:3,  radical:"口", name:"くちへん",      meaning:"口・言葉",  examples:["味","唱","吸","呼","吐","叫"], readings:["あじ","うたう","すう","よぶ","はく","さけぶ"], level:1 },
+  { id:4,  radical:"日", name:"にちへん",      meaning:"太陽・日",  examples:["明","晴","暗","時","映","昼"], readings:["あかるい","はれ","くらい","とき","うつる","ひる"], level:1 },
+  { id:5,  radical:"扌", name:"てへん",        meaning:"手の動き",  examples:["持","投","拾","押","打","振"], readings:["もつ","なげる","ひろう","おす","うつ","ふる"], level:1 },
+  { id:6,  radical:"山", name:"やまへん",      meaning:"山・高い所",examples:["岩","島","崎","峰","岡","崖"], readings:["いわ","しま","さき","みね","おか","がけ"], level:1 },
+  { id:7,  radical:"目", name:"めへん",        meaning:"目・見る",  examples:["眼","眠","眺","瞬","眉","盲"], readings:["め","ねむる","ながめる","またたく","まゆ","もう"], level:1 },
+  { id:8,  radical:"土", name:"つちへん",      meaning:"土・地面",  examples:["地","場","坂","城","塔","坊"], readings:["ち","ば","さか","しろ","とう","ぼう"], level:1 },
+  { id:9,  radical:"艹", name:"くさかんむり",  meaning:"草・植物",  examples:["花","菜","茶","薬","草","芽"], readings:["はな","な","ちゃ","くすり","くさ","め"], level:2 },
+  { id:10, radical:"亻", name:"にんべん",      meaning:"人",        examples:["仕","休","作","住","代","俳"], readings:["しごと","やすむ","つくる","すむ","かわる","はいゆう"], level:2 },
+  { id:11, radical:"言", name:"ごんべん",      meaning:"言葉・話す",examples:["話","語","読","詩","計","説"], readings:["はなす","かたる","よむ","し","はかる","せつ"], level:2 },
+  { id:12, radical:"金", name:"かねへん",      meaning:"金属",      examples:["銀","鉄","鏡","針","銅","鍋"], readings:["ぎん","てつ","かがみ","はり","どう","なべ"], level:2 },
+  { id:13, radical:"糸", name:"いとへん",      meaning:"糸・布",    examples:["紙","絵","細","線","紅","縫"], readings:["かみ","え","ほそい","せん","べに","ぬう"], level:2 },
+  { id:14, radical:"虫", name:"むしへん",      meaning:"虫・生き物",examples:["蝶","蛍","蜂","蛇","蟻","蛙"], readings:["ちょう","ほたる","はち","へび","あり","かえる"], level:2 },
+  { id:15, radical:"宀", name:"うかんむり",    meaning:"家・屋根",  examples:["家","室","宿","宮","寒","宝"], readings:["いえ","しつ","やど","みや","さむい","たから"], level:2 },
+  { id:16, radical:"竹", name:"たけかんむり",  meaning:"竹製品",    examples:["笑","筆","答","節","管","箱"], readings:["わらう","ふで","こたえ","ふし","くだ","はこ"], level:2 },
+  { id:17, radical:"灬", name:"れんが",        meaning:"火・熱",    examples:["熱","然","燃","煮","焦","照"], readings:["あつい","しかり","もえる","にる","こげる","てらす"], level:3 },
+  { id:18, radical:"月", name:"にくづき",      meaning:"体・臓器",  examples:["胃","脳","胸","腕","腸","肺"], readings:["い","のう","むね","うで","ちょう","はい"], level:3 },
+  { id:19, radical:"食", name:"しょくへん",    meaning:"食べ物",    examples:["飯","飲","飽","飾","餓","飢"], readings:["めし","のむ","あきる","かざる","うえる","うえる"], level:3 },
+  { id:20, radical:"礻", name:"しめすへん",    meaning:"神様・宗教",examples:["神","社","礼","福","祭","祈"], readings:["かみ","やしろ","れい","ふく","まつり","いのる"], level:3 },
+  { id:21, radical:"貝", name:"かいへん",      meaning:"お金・価値",examples:["買","財","貸","賞","賃","貿"], readings:["かう","ざい","かす","しょう","ちん","ぼう"], level:3 },
+  { id:22, radical:"禾", name:"のぎへん",      meaning:"稲・穀物",  examples:["秋","科","種","移","程","穀"], readings:["あき","か","たね","うつる","ほど","こく"], level:3 },
+  { id:23, radical:"阝", name:"こざとへん",    meaning:"丘・段",    examples:["陸","院","陽","隊","降","陰"], readings:["りく","いん","ひ","たい","おりる","かげ"], level:3 },
+  { id:24, radical:"隹", name:"ふるとり",      meaning:"鳥",        examples:["雄","集","雑","難","雌","雁"], readings:["おす","あつまる","ざつ","むずかしい","めす","かり"], level:3 },
+];
+
+let gs = { cards:[], flippedCards:[], matchedCount:0, totalPairs:0, moves:0, correctFlips:0, startTime:null, timerInterval:null, isProcessing:false, currentLevel:0 };
+
+function startGame(level) {
+  gs.currentLevel = level;
+  const pool = level === 0 ? RADICALS : RADICALS.filter(r => r.level === level);
+  const cards = [];
+  pool.forEach(rad => {
+    const ei = Math.floor(Math.random() * rad.examples.length);
+    cards.push({ type:'radical', radId:rad.id, radical:rad.radical, name:rad.name, meaning:rad.meaning, level:rad.level });
+    cards.push({ type:'kanji', radId:rad.id, kanji:rad.examples[ei], reading:rad.readings[ei], radName:rad.name, level:rad.level });
+  });
+  for (let i = cards.length - 1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [cards[i],cards[j]]=[cards[j],cards[i]]; }
+  gs.cards=cards; gs.flippedCards=[]; gs.matchedCount=0; gs.totalPairs=pool.length; gs.moves=0; gs.correctFlips=0; gs.isProcessing=false; gs.startTime=null;
+  clearInterval(gs.timerInterval);
+  document.getElementById('timer').textContent='0:00';
+  renderGrid(cards, pool.length);
+  document.getElementById('title-screen').classList.remove('active');
+  document.getElementById('game-screen').classList.add('active');
+}
+
+function renderGrid(cards, totalPairs) {
+  const grid = document.getElementById('card-grid');
+  grid.innerHTML = '';
+  const n = cards.length;
+  const cols = n <= 16 ? 4 : 8;
+  const maxW = Math.min(window.innerWidth - 36, 900);
+  const gap = 10;
+  const cw = Math.min(Math.floor((maxW - gap*(cols-1)) / cols), n <= 16 ? 115 : 95);
+  const ch = Math.round(cw * 1.42);
+  grid.style.gridTemplateColumns = `repeat(${cols}, ${cw}px)`;
+  cards.forEach((card, idx) => {
+    const el = document.createElement('div');
+    el.className = `card type-${card.type} level-${card.level}`;
+    el.style.width = cw+'px'; el.style.height = ch+'px';
+    const inner = document.createElement('div'); inner.className='card-inner';
+    const bf = document.createElement('div'); bf.className='card-face card-back-face';
+    const ff = document.createElement('div'); ff.className='card-face card-front-face';
+    if (card.type==='radical') {
+      ff.innerHTML=`<div class="radical-char">${card.radical}</div><div class="radical-name">${card.name}</div><div class="radical-meaning">${card.meaning}</div>`;
+    } else {
+      ff.innerHTML=`<div class="kanji-char">${card.kanji}</div><div class="kanji-reading">${card.reading}</div>`;
+    }
+    inner.appendChild(bf); inner.appendChild(ff); el.appendChild(inner);
+    el.addEventListener('click', () => onCardClick(el, idx));
+    grid.appendChild(el);
+  });
+  document.getElementById('pairs-remaining').textContent = totalPairs;
+  document.getElementById('moves-count').textContent = 0;
+}
+
+function onCardClick(el, idx) {
+  if (gs.isProcessing) return;
+  if (el.classList.contains('flipped') || el.classList.contains('matched')) return;
+  if (gs.flippedCards.length >= 2) return;
+  if (!gs.startTime) { gs.startTime=Date.now(); gs.timerInterval=setInterval(tickTimer,500); }
+  el.classList.add('flipped');
+  gs.flippedCards.push({ el, card:gs.cards[idx] });
+  if (gs.flippedCards.length === 2) { gs.moves++; document.getElementById('moves-count').textContent=gs.moves; checkMatch(); }
+}
+
+function checkMatch() {
+  const [a,b] = gs.flippedCards;
+  if (a.card.radId===b.card.radId && a.card.type!==b.card.type) {
+    gs.isProcessing=true; gs.correctFlips++;
+    setTimeout(() => {
+      a.el.classList.add('matched'); a.el.classList.remove('flipped');
+      b.el.classList.add('matched'); b.el.classList.remove('flipped');
+      gs.matchedCount++; gs.flippedCards=[]; gs.isProcessing=false;
+      document.getElementById('pairs-remaining').textContent=gs.totalPairs-gs.matchedCount;
+      showMatchPopup(a.card, b.card);
+      if (gs.matchedCount===gs.totalPairs) setTimeout(showWin,1200);
+    }, 400);
+  } else {
+    gs.isProcessing=true;
+    setTimeout(() => { a.el.classList.remove('flipped'); b.el.classList.remove('flipped'); gs.flippedCards=[]; gs.isProcessing=false; }, 900);
+  }
+}
+
+function showMatchPopup(c1, c2) {
+  const rc=c1.type==='radical'?c1:c2, kc=c1.type==='kanji'?c1:c2;
+  const msgs=[`「${kc.kanji}」の部首は${rc.name}（${rc.radical}）`,`${rc.name}は「${rc.meaning}」に関係する漢字！`,`ナイス！「${kc.kanji}」に${rc.name}が入ってるね！`];
+  document.getElementById('popup-info').innerHTML=msgs[Math.floor(Math.random()*msgs.length)];
+  const pop=document.getElementById('match-popup'); pop.classList.add('show');
+  setTimeout(()=>pop.classList.remove('show'),1400);
+}
+
+function tickTimer() {
+  if (!gs.startTime) return;
+  const s=Math.floor((Date.now()-gs.startTime)/1000);
+  const t=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+  document.getElementById('timer').textContent=t;
+  document.getElementById('win-time').textContent=t;
+}
+
+function showWin() {
+  clearInterval(gs.timerInterval);
+  const s=Math.floor((Date.now()-gs.startTime)/1000);
+  document.getElementById('win-moves').textContent=gs.moves;
+  document.getElementById('win-time').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+  document.getElementById('win-accuracy').textContent=Math.round((gs.correctFlips/gs.moves)*100)+'%';
+  document.getElementById('win-screen').classList.add('show');
+  launchConfetti();
+}
+
+function launchConfetti() {
+  const con=document.getElementById('confetti-container'); con.innerHTML='';
+  const colors=['#FF6B9D','#FFD700','#9B59B6','#3498DB','#2ECC71','#E74C3C','#F39C12'];
+  for (let i=0;i<90;i++) {
+    const p=document.createElement('div'); p.className='confetti-piece';
+    const size=Math.random()*10+5;
+    p.style.cssText=`left:${Math.random()*100}%;background:${colors[Math.floor(Math.random()*colors.length)]};width:${size}px;height:${size}px;border-radius:${Math.random()>.5?'50%':'3px'};animation:confetti-fall ${Math.random()*2.5+1.5}s ${Math.random()*1.5}s linear forwards;transform:rotate(${Math.random()*360}deg);`;
+    con.appendChild(p);
+  }
+}
+
+function showTitle() { clearInterval(gs.timerInterval); document.getElementById('win-screen').classList.remove('show'); document.getElementById('game-screen').classList.remove('active'); document.getElementById('title-screen').classList.add('active'); }
+function goBack() { if(confirm('タイトルにもどりますか？')) { clearInterval(gs.timerInterval); document.getElementById('game-screen').classList.remove('active'); document.getElementById('title-screen').classList.add('active'); } }
+function restartGame() { document.getElementById('win-screen').classList.remove('show'); document.getElementById('confetti-container').innerHTML=''; startGame(gs.currentLevel); }
+</script>
+</body>
+</html>
